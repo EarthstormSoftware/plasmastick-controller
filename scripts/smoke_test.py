@@ -1,6 +1,6 @@
 """Smoke-test a running device over HTTP and MQTT (host-side, not deployed).
 
-Checks the HTTP API and web UI, then publishes StateChange/ModeChange/BrightnessChange control
+Checks the HTTP API and web UI, then publishes state, mode and brightness control
 messages from this PC and confirms the device applied them through /api/info. It also checks
 what the device publishes: the retained status and state topics and, with Home Assistant
 discovery on, the discovery config, the HA state and an HA command.
@@ -192,7 +192,7 @@ def test_mqtt(dev, config, args):
 
     broker = args.broker or mqtt['broker_address']
     device_name = dev.info()['name']  # the name in use (config.json's device_name is only a fallback)
-    base = mqtt.get('topic_base', '/home/device/{name}').replace('{name}', device_name)
+    base = mqtt.get('topic_base', 'home/device/{name}').replace('{name}', device_name)
     ha_prefix = mqtt.get('ha_prefix', 'homeassistant')
     topic = base + '/control'
     ha = bool(mqtt.get('ha_discovery'))
@@ -264,24 +264,24 @@ def test_mqtt(dev, config, args):
             client.publish(topic, text, qos=1, retain=False).wait_for_publish(5)
 
         for expected in (False, True):
-            publish({'MessageType': 'StateChange', 'Parameters': {'State': expected}})
+            publish({'state': expected})
             ok, value = dev.wait_for('state', expected)
             check(f'mqtt.state_{"on" if expected else "off"}', ok, f'state={value}')
 
-        publish({'MessageType': 'ModeChange', 'Parameters': {'Mode': 'Colour', 'ModeParameters': {'Colour': '#0000FF'}}})
+        publish({'mode': 'Colour', 'parameters': {'colour': '#0000FF'}})
         ok, value = dev.wait_for('mode', 'Colour')
         check('mqtt.mode_colour', ok, f'mode={value}')
 
-        publish({'MessageType': 'ModeChange', 'Parameters': {'Mode': 'Rainbows'}})
+        publish({'mode': 'Rainbows'})
         ok, value = dev.wait_for('mode', 'Rainbows')
         check('mqtt.mode_rainbows', ok, f'mode={value}')
 
-        publish({'MessageType': 'BrightnessChange', 'Parameters': {'Brightness': 60}})
+        publish({'brightness': 60})
         ok, value = dev.wait_for('brightness', 60)
         check('mqtt.brightness', ok, f'brightness={value}')
 
         # The device publishes what it now shows.
-        ok, state = wait_json('state', lambda p: p.get('Mode') == 'Rainbows' and p.get('State') is True and p.get('Brightness') == 60)
+        ok, state = wait_json('state', lambda p: p.get('mode') == 'Rainbows' and p.get('state') is True and p.get('brightness') == 60)
         check('mqtt.state_published', ok, f'state={state}')
         if ha:
             ok, ha_state = wait_json('ha_state', lambda p: p.get('state') == 'ON' and p.get('effect') == 'Rainbows' and p.get('brightness') == 60)
@@ -289,22 +289,22 @@ def test_mqtt(dev, config, args):
             client.publish(base + '/ha/set', json.dumps({'state': 'ON', 'brightness': 45}), qos=1).wait_for_publish(5)
             ok, value = dev.wait_for('brightness', 45)
             check('mqtt.ha_command', ok, f'brightness={value}')
-            publish({'MessageType': 'BrightnessChange', 'Parameters': {'Brightness': 60}})
+            publish({'brightness': 60})
             dev.wait_for('brightness', 60)
 
         # Bad messages must be ignored without changing anything or breaking the handler.
-        publish({'MessageType': 'ModeChange', 'Parameters': {'Mode': 'NoSuchMode'}})
-        publish({'MessageType': 'StateChange', 'Parameters': {'State': 'yes'}})
-        publish({'MessageType': 'BrightnessChange', 'Parameters': {'Brightness': 500}})
+        publish({'mode': 'NoSuchMode'})
+        publish({'state': 'yes'})
+        publish({'brightness': 500})
         publish('this is not json')
-        publish({'MessageType': 'Unknown'})
+        publish({'MessageType': 'StateChange', 'Parameters': {'State': False}})  # 1.x's, no longer understood
         time.sleep(1)
         info = dev.info()
         check('mqtt.bad_messages_ignored',
               info.get('mode') == 'Rainbows' and info.get('state') is True and info.get('brightness') == 60,
               f'mode={info.get("mode")} state={info.get("state")} brightness={info.get("brightness")}')
 
-        publish({'MessageType': 'StateChange', 'Parameters': {'State': False}})
+        publish({'state': False})
         ok, value = dev.wait_for('state', False)
         check('mqtt.still_handling_after_bad_messages', ok, f'state={value}')
     finally:

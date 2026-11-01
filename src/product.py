@@ -102,21 +102,21 @@ class _Animation:
         return None
 
     def defaults(self, light):
-        return {'Speed': light.speed()}
+        return {'speed': light.speed()}
 
 
 class _Christmas(_Animation):
-    remakes = ('Style',)
+    remakes = ('style',)
 
     def style(self, light, parameters):
-        return parameters.get('Style') or light.settings.get('device', 'christmas_style')
+        return parameters.get('style') or light.settings.get('device', 'christmas_style')
 
     def defaults(self, light):
-        return {'Speed': light.speed(), 'Style': self.style(light, light.parameters)}
+        return {'speed': light.speed(), 'style': self.style(light, light.parameters)}
 
     def check(self, parameters):
-        if 'Style' in parameters and parameters['Style'] not in CHRISTMAS_STYLES:
-            return 'Style must be one of ' + ', '.join(CHRISTMAS_STYLES)
+        if 'style' in parameters and parameters['style'] not in CHRISTMAS_STYLES:
+            return 'style must be one of ' + ', '.join(CHRISTMAS_STYLES)
         return None
 
 
@@ -131,7 +131,7 @@ class _CheerLightsDrawing:
         self.shown = None
 
     def frame(self, strip, level):
-        colour = self.light.parameters.get('Colour') or _cheerlights_colour
+        colour = self.light.parameters.get('colour') or _cheerlights_colour
         if colour and (colour, level) != self.shown:
             self.shown = (colour, level)
             from base.light import rgb
@@ -147,7 +147,7 @@ class _CheerLights:
 
     def defaults(self, light):
         # The last colour fetched, in the state until a new one comes (as 1.4)
-        return {'Colour': _cheerlights_colour} if _cheerlights_colour else {}
+        return {'colour': _cheerlights_colour} if _cheerlights_colour else {}
 
 
 LIGHT_MODES = {'CheerLights': _CheerLights(), 'Rainbows': _Animation('Rainbows'), 'Fire': _Animation('Fire'),
@@ -157,9 +157,9 @@ LIGHT_MODES = {'CheerLights': _CheerLights(), 'Rainbows': _Animation('Rainbows')
 def info(device):
     """1.4's light fields in /api/info, next to the base's light, so what reads them carries on."""
     light = device.light
-    p = light.state()['ModeParameters']
-    return {'state': light.on, 'mode': light.mode, 'colour': p.get('Colour'), 'style': p.get('Style'),
-            'speed': p.get('Speed'), 'kelvin': p.get('Kelvin'), 'brightness': light.brightness,
+    p = light.state()['parameters']
+    return {'state': light.on, 'mode': light.mode, 'colour': p.get('colour'), 'style': p.get('style'),
+            'speed': p.get('speed'), 'kelvin': p.get('kelvin'), 'brightness': light.brightness,
             'modes': light.modes, 'led_count': light.output.count}
 
 
@@ -194,8 +194,7 @@ def applied(device, changed):
     # The animations are made for the layout and style: a change makes the running one again
     if any(key in (('device', 'led_layout'), ('device', 'led_reverse'), ('device', 'christmas_style'))
            for key in changed):
-        device.light._effect = None
-        device.light._wake.set()
+        device.light.remake()
 
 
 async def _cheerlights(device, wake):
@@ -214,9 +213,9 @@ async def _cheerlights(device, wake):
                 colour = await _fetch(s.get('device', 'cheerlights_url'))
                 if colour and light.mode == 'CheerLights':
                     _cheerlights_colour = colour
-                    if light.parameters.get('Colour') != colour:
+                    if light.parameters.get('colour') != colour:
                         Log.info(TAG, 'CheerLights: {}'.format(colour))
-                        light.set(parameters={'Colour': colour})
+                        light.set(parameters={'colour': colour})
             showing = True
             await sleep_ms(1000)
         else:
