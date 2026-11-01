@@ -47,8 +47,8 @@ Notes:
 2. WLAN connects and remains stable for at least 10 minutes.
 3. MQTT initial connect succeeds.
 4. Subscription to control topic is established.
-5. StateChange messages still toggle LED strip.
-6. ModeChange messages still change effect mode.
+5. Control messages (`{"state": ...}`) still switch the LED strip.
+6. Control messages (`{"mode": ...}`) still change effect mode.
 7. Broker restart is handled and subscriptions are renewed.
 8. WLAN outage/recovery is handled without reboot.
 9. No runaway memory growth during 30+ minute runtime.
@@ -56,9 +56,9 @@ Notes:
 ## Suggested smoke test sequence
 
 1. Power cycle device.
-2. Publish a StateChange on/off command.
-3. Publish a ModeChange command for Colour.
-4. Publish a ModeChange command for Rainbows.
+2. Publish an on/off control message.
+3. Publish a control message for Colour mode.
+4. Publish a control message for Rainbows.
 5. Restart broker; verify automatic recovery.
 6. Disable WLAN AP for 1-2 minutes; verify recovery after AP returns.
 

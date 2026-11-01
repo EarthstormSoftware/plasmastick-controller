@@ -148,11 +148,11 @@ def test_a_bottle_ignores_reverse(light):
 def test_a_christmas_style_remakes_it_and_shows_in_the_state(light):
     light.set(mode='Christmas')
     first = light.effect()
-    assert light.state()['ModeParameters'] == {'Speed': 5, 'Style': 'Twinkle'}
-    assert light.set(parameters={'Style': 'Fade'}) is None
+    assert light.state()['parameters'] == {'speed': 5, 'style': 'Twinkle'}
+    assert light.set(parameters={'style': 'Fade'}) is None
     assert light.effect() is not first
-    assert light.state()['ModeParameters']['Style'] == 'Fade'
-    assert light.set(parameters={'Style': 'Disco'}) is not None
+    assert light.state()['parameters']['style'] == 'Fade'
+    assert light.set(parameters={'style': 'Disco'}) is not None
 
 
 def test_the_light_animates_the_strip(light):
@@ -318,8 +318,8 @@ def test_reversed_fade_drifts_the_other_way():
 
 
 def test_christmas_style_is_checked(light):
-    assert light.parameters_error('Christmas', {'Style': 'Fade'}) is None
-    assert light.parameters_error('Christmas', {'Style': 'Disco'}) == 'Style must be one of Twinkle, Fade'
+    assert light.parameters_error('Christmas', {'style': 'Fade'}) is None
+    assert light.parameters_error('Christmas', {'style': 'Disco'}) == 'style must be one of Twinkle, Fade'
 
 
 def test_changing_the_default_style_remakes_the_animation(light):
@@ -362,12 +362,12 @@ def test_speed_scales_the_smooth_effects_and_the_flicker_rate():
 
 
 def test_speed_is_checked_and_changes_without_restarting(light):
-    assert light.parameters_error('Rainbows', {'Speed': 7}) is None
-    assert light.parameters_error('Rainbows', {'Speed': 11}) == 'Speed must be a whole number, 1-10'
+    assert light.parameters_error('Rainbows', {'speed': 7}) is None
+    assert light.parameters_error('Rainbows', {'speed': 11}) == 'speed must be a whole number, 1-10'
     light.set(mode='Rainbows')
     first = light.effect()
     assert light.speed() == 5
-    light.set(parameters={'Speed': 9})
+    light.set(parameters={'speed': 9})
     assert light.effect() is first and light.speed() == 9
 
 
@@ -377,7 +377,7 @@ def test_reselecting_a_mode_carries_the_animation_on(light):
         task = asyncio.create_task(light.run())
         await asyncio.sleep(0.1)
         first = light._effect
-        light.set(mode='Rainbows', parameters={'Speed': 8})
+        light.set(mode='Rainbows', parameters={'speed': 8})
         await asyncio.sleep(0.1)
         same = light._effect
         light.set(mode='Fire')

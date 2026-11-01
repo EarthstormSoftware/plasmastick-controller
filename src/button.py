@@ -71,5 +71,5 @@ class Button:
                 Log.info(TAG, 'Long press: the default mode')
                 mode = s.get('device', 'default_mode')
                 light.set(on=True, mode=mode if mode in light.modes else 'Colour',
-                          parameters={'Colour': s.get('device', 'default_colour')} if mode == 'Colour' else None)
+                          parameters={'colour': s.get('device', 'default_colour')} if mode == 'Colour' else None)
             await sleep_ms(20)

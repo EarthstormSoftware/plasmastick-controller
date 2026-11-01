@@ -17,12 +17,12 @@ PlasmaStick's own: the strip, its animations, CheerLights, the button, its setti
 - Lighting modes: a single **Colour**, **CheerLights** (follows the global [CheerLights](https://cheerlights.com)
   colour), and the animations **Rainbows**, **Fire**, **Ocean** and **Christmas**. Christmas has two styles:
   **Twinkle** (red, green, gold and blue bulbs, each gently brightening and dimming) and **Fade** (each bulb fades
-  into the next colour, so the pattern drifts). Ask for one with `"ModeParameters": {"Style": "Fade"}`; without one,
+  into the next colour, so the pattern drifts). Ask for one with `"parameters": {"style": "Fade"}`; without one,
   the default style (`device.christmas_style`, Device tab) is used, as when Home Assistant picks the effect.
-  The animations have a speed, 1-10 (`"ModeParameters": {"Speed": 7}`, or the Control tab's slider); without one,
+  The animations have a speed, 1-10 (`"parameters": {"speed": 7}`, or the Control tab's slider); without one,
   `device.effect_speed` (5) is used. Changing the speed, or choosing the mode that's already showing, doesn't
   restart the animation.
-- White by temperature: in Colour mode, `"ModeParameters": {"Kelvin": 2700}` (2000-6500) shows that shade of
+- White by temperature: in Colour mode, `"parameters": {"kelvin": 2700}` (2000-6500) shows that shade of
   white, as does the Control tab's White slider. Home Assistant discovery offers colour temperature as well as RGB,
   so voice assistants connected through it can ask for warm or cool white.
   CheerLights polls `device.cheerlights_url` (default
@@ -227,18 +227,19 @@ forgets the name and the Wi-Fi network, so the device starts setup mode. From a 
 ## MQTT
 
 With MQTT enabled (MQTT tab, or `mqtt` in `config.json`), the device uses these topics under its topic base
-(`mqtt.topic_base`). The base defaults to `/home/device/{name}`, where `{name}` is replaced by the device name, so
-`<base>` below is `/home/device/<name>` unless it's been changed:
+(`mqtt.topic_base`). The base defaults to `home/device/{name}`, where `{name}` is replaced by the device name, so
+`<base>` below is `home/device/<name>` unless it's been changed (a device that had the old default,
+`/home/device/<name>`, keeps it until it's changed on the MQTT tab):
 
 | Topic | Direction | Contents |
 |---|---|---|
-| `<base>/control` | to the device | `{"MessageType": "StateChange", "Parameters": {"State": true}}`, `{"MessageType": "ModeChange", "Parameters": {"Mode": "Colour", "ModeParameters": {"Colour": "#ffc0cb"}}}` or `{"MessageType": "BrightnessChange", "Parameters": {"Brightness": 40}}` (percent, 1-100) |
-| `<base>/state` | from the device, retained | `{"State": true, "Mode": "Colour", "ModeParameters": {"Colour": "#ffc0cb"}, "Brightness": 100}`, published on every change. The colour is what's showing, including the latest CheerLights colour; it's empty in the animated modes |
+| `<base>/control` | to the device | Any of the state's fields: `{"state": true}`, `{"mode": "Colour", "parameters": {"colour": "#ffc0cb"}}`, `{"brightness": 40}` (percent, 1-100), or several at once |
+| `<base>/state` | from the device, retained | `{"state": true, "mode": "Colour", "parameters": {"colour": "#ffc0cb"}, "brightness": 100}`, published on every change. The colour is what's showing, including the latest CheerLights colour; it's empty in the animated modes |
 | `<base>/status` | from the device, retained | `online` while connected. The broker sets `offline` (the MQTT will) if the device drops off |
 | `<base>/info` | from the device, retained | `{"version": "2.0.0", "uptime_s": 3600, "rssi": -58, "ip": "192.168.1.20", "mem_free": 45000}`: the device's health, as in `/api/info`, on connecting and every minute |
-| `<base>/alert` | to the device | Starts an alert (if alerts are switched on): empty, or `{"Colour", "Seconds", "OnMs", "OffMs", "Brightness"}` for other than the alert settings; `{"Active": false}` ends one. A retained one is ignored |
-| `<base>/alert/set` | to the device | `{"Enabled": true}` or `false`: switches alerts on or off |
-| `<base>/alert/state` | from the device, retained | `{"Enabled": true, "Active": false}` |
+| `<base>/alert` | to the device | Starts an alert (if alerts are switched on): empty, or any of `{"colour", "seconds", "on_ms", "off_ms", "brightness"}` for other than the alert settings; `{"active": false}` ends one. A retained one is ignored |
+| `<base>/alert/set` | to the device | `{"enabled": true}` or `false`: switches alerts on or off |
+| `<base>/alert/state` | from the device, retained | `{"enabled": true, "active": false}` |
 | `<base>/log` | from the device | Its warnings and errors, a line each, as it logs them (not retained). While it's offline it keeps the last 8, and sends them when it's back, so the reason for a dropped connection arrives afterwards |
 
 With **Home Assistant discovery** turned on (`mqtt.ha_discovery`), the device also publishes a retained discovery
@@ -249,9 +250,8 @@ same device as diagnostic sensors: Wi-Fi signal, uptime, free memory and IP addr
 on the next connection.
 
 **Groups**: devices given the same group name (`mqtt.group`, MQTT tab) follow each other. A change made on any
-member (web UI, API, button, MQTT or Home Assistant) is published, retained, to `earthstorm/group/<group>` (the
-group topic every Earthstorm light shares) and to `plasmastick/group/<group>` (1.4's), and every member follows
-either, so 1.4 and 2.0 lights can share a group: power, mode, the colour in Colour mode, the style in Christmas, and the brightness unless
+member (web UI, API, button, MQTT or Home Assistant) is published, retained, to `home/group/<group>` (the group
+topic every Earthstorm light shares), and every member follows it: power, mode, the colour in Colour mode, the style in Christmas, and the brightness unless
 `mqtt.group_brightness` is off. A member that starts up or joins takes the group's current state. CheerLights members
 each fetch the colour themselves, and animations run in each device's own time, so they aren't in step. A light
 ignores its own change coming back from the broker, so a quicker change after it isn't undone.

@@ -1,6 +1,6 @@
-"""PlasmaStick on App Base: the same topics, Home Assistant light and states as 1.4 (ha_v1.json is what 1.4.2
-published for a device called pumpkin in the group porch), so Home Assistant and groups carry on; config.json in
-1.4's layout; and the button."""
+"""PlasmaStick on App Base: the same topics and Home Assistant light as 1.4 (ha_v1.json is what 1.4.2 published for
+a device called pumpkin in the group porch), so Home Assistant carries on; its state and group in App Base 1.0's
+snake_case, on home/group; config.json in 1.4's layout; and the button."""
 import json
 import os
 
@@ -20,12 +20,23 @@ def v1():
 
 
 def topics():
-    return mqtt.topics('pumpkin', light=True, sensors=pico.SENSORS, group='porch')
+    # 1.4's topic base, which a device that has saved its settings keeps (new ones start on home/device/{name})
+    return mqtt.topics('pumpkin', '/home/device/{name}', light=True, sensors=pico.SENSORS, group='porch')
 
 
-def test_every_topic_1_4_used_is_still_used():
-    assert set(v1()['topics'].values()) <= set(topics().values())
-    assert topics()['group_old'] == v1()['topics']['group']  # its group topic, still published and followed
+def test_every_topic_1_4_used_is_still_used_but_the_group():
+    old = dict(v1()['topics'])
+    assert old.pop('group') == 'plasmastick/group/porch'
+    assert set(old.values()) <= set(topics().values())
+    assert topics()['group'] == 'home/group/porch'
+
+
+def snake_case(state):
+    """1.4's state as App Base 1.0 has it: the same, in snake_case."""
+    names = {'State': 'state', 'Mode': 'mode', 'ModeParameters': 'parameters', 'Brightness': 'brightness'}
+    state = {names[k]: v for k, v in state.items()}
+    state['parameters'] = {k.lower(): v for k, v in state['parameters'].items()}
+    return state
 
 
 def test_the_light_entity_is_1_4s():
@@ -60,14 +71,14 @@ def light(tmp_path):
     return Light(Output(), s, product.LIGHT_MODES, product, product.MIN_LEVEL)
 
 
-def test_the_states_are_1_4s(tmp_path):
+def test_the_states_are_1_4s_in_snake_case(tmp_path):
     lt = light(tmp_path)
-    for name, change in (('colour', {'on': True, 'mode': 'Colour', 'parameters': {'Colour': '#ff8000'}, 'brightness': 40}),
-                         ('kelvin', {'on': True, 'mode': 'Colour', 'parameters': {'Kelvin': 2700}, 'brightness': 40}),
+    for name, change in (('colour', {'on': True, 'mode': 'Colour', 'parameters': {'colour': '#ff8000'}, 'brightness': 40}),
+                         ('kelvin', {'on': True, 'mode': 'Colour', 'parameters': {'kelvin': 2700}, 'brightness': 40}),
                          ('rainbows', {'on': False, 'mode': 'Rainbows', 'brightness': 66})):
         assert lt.set(**change) is None
         state = lt.state()
-        assert state == v1()['state_' + name], name
+        assert state == snake_case(v1()['state_' + name]), name
         assert json.loads(lightmqtt.ha_state_payload(state)) == v1()['ha_state_' + name], name
 
 
