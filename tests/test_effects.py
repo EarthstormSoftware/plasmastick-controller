@@ -113,7 +113,7 @@ def settings(tmp_path, **device):
 
 @pytest.fixture
 def light(tmp_path):
-    return Light(Output(12), settings(tmp_path, default_state=True, transition_ms=0), product.LIGHT_MODES, product,
+    return Light(Output(12), settings(tmp_path, power_on='on', transition_ms=0), product.LIGHT_MODES, product,
                  product.MIN_LEVEL)
 
 

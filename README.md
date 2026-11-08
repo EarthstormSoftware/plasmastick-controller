@@ -61,7 +61,7 @@ PlasmaStick's own: the strip, its animations, CheerLights, the button, its setti
   device through your browser.
 - Optional MQTT control and state reporting, using [mqtt_as](https://github.com/peterhinch/micropython-mqtt), with
   optional Home Assistant discovery (see [MQTT](#mqtt)).
-- Button: a short press toggles the lights on and off; a long press returns to the default mode. Held at power-on,
+- Button: a short press toggles the lights on and off; a long press returns to your default look. Held at power-on,
   it starts setup mode. Wire a momentary switch across the middle two pins of the Qw/ST connector (3V3 and SDA,
   which is GP4), so a press pulls GP4 high. For a switch to GND instead, change `BUTTON_PULL` and `PRESSED_LEVEL` in
   `src/button.py`.
@@ -216,8 +216,9 @@ layout, alerts, the schedule, the time zone, log level and web password apply at
 `POST /api/name`) is used from the next start. The Save button says "Save & Restart" when a change needs a restart.
 
 Brightness is a percentage, 1-100, that scales every mode. It can be changed from the web UI, `POST /api/brightness`
-(`{"brightness": 40}`), MQTT or Home Assistant, and starts at `device.default_brightness` (66) on boot. The default
-colour is a warm white, `#ffb46b`.
+(`{"brightness": 40}`), MQTT or Home Assistant. The lights come back as they went off, unless `device.power_on` says otherwise for when the
+power comes on (a restart or an update always comes back as it was). Your default look starts as a warm white,
+`#ffb46b`, at 66%: `POST /api/default` goes back to it, and `POST /api/default/save` makes the look showing it.
 
 The Device tab has two reset buttons. Both keep the LED count and type. **Reset settings** puts everything else back
 to its default (including the MQTT settings and web password) and keeps the Wi-Fi network. **Factory reset** also

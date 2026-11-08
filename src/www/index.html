@@ -74,10 +74,10 @@ form:has(#led_layout option[value=bottle]:checked) .strip-only{display:none}
   <div class="crow" id="colour_row">
     <input type="color" id="colour" value="#ffb46b">
     <label for="colour" id="colour_text">Colour</label>
-    <button type="button" class="reset" id="default_btn" title="Return to the default colour">
+    <button type="button" class="reset" id="default_btn" title="Return to your default look">
       <span class="swatch" id="default_swatch"></span>Default
     </button>
-    <button type="button" class="reset" id="set_default_btn" title="Make the colour showing now the default">Set as default</button>
+    <button type="button" class="reset" id="set_default_btn" title="Make the look showing now your default">Set as default</button>
   </div>
   <div class="bright" id="white_row">
     <label for="kelvin" class="note" style="margin:0">White</label>
@@ -116,7 +116,21 @@ form:has(#led_layout option[value=bottle]:checked) .strip-only{display:none}
     </div>
     <div class="group">
       <div class="sec">At Power-up</div>
-      <label class="check"><input type="checkbox" name="device.default_state" id="default_state"> Turn the lights on</label>
+      <div class="frow">
+        <div class="field"><label for="power_on">When the Power Comes On</label>
+          <select name="device.power_on" id="power_on" aria-describedby="power_on_help">
+            <option value="restore">As it went off</option>
+            <option value="on">On, with its last look</option>
+            <option value="off">Off</option>
+            <option value="default">On, with your default</option>
+          </select>
+        </div>
+      </div>
+      <p class="note" id="power_on_help">A restart or an update always brings the lights back as they were.</p>
+    </div>
+    <div class="group">
+      <div class="sec">Your Default</div>
+      <p class="note">What the Default button goes back to. Set as default, beside it, saves the whole look showing, with its speed and options.</p>
       <div class="frow">
         <div class="field"><label for="default_mode">Mode</label>
           <select name="device.default_mode" id="default_mode"></select>

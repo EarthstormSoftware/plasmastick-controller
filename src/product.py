@@ -39,7 +39,6 @@ SETTINGS = {
         'device_led_count': Setting(10, is_int(1, 300), restart=True),
         'device_led_rgbw': Setting(False, is_bool, restart=True),
         # 1.4's defaults, where they differ from the base's
-        'default_state': Setting(False, is_bool),
         'default_mode': Setting('Colour', is_one_of('Colour', *MODE_ORDER)),
         # How the LEDs are laid out, for the animations; led_reverse flips a strip (vertical: the first LED at the top)
         'led_layout': Setting('bottle', is_one_of(*LED_LAYOUTS)),

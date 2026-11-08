@@ -67,9 +67,6 @@ class Button:
                 Log.info(TAG, 'Short press: on or off')
                 light.toggle()
             elif press == 'long':
-                s = self.device.settings
-                Log.info(TAG, 'Long press: the default mode')
-                mode = s.get('device', 'default_mode')
-                light.set(on=True, mode=mode if mode in light.modes else 'Colour',
-                          parameters={'colour': s.get('device', 'default_colour')} if mode == 'Colour' else None)
+                Log.info(TAG, 'Long press: the default')
+                light.to_default(on=True)
             await sleep_ms(20)

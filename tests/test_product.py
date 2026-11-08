@@ -104,6 +104,7 @@ def test_a_1_4_config_is_read_and_kept_in_its_layout(tmp_path):
     path.write_text(json.dumps(V1_CONFIG))
     s = Settings(str(path), schema(), codec=product.Codec)
     assert s.get('device', 'default_mode') == 'Rainbows' and s.get('device', 'default_colour') == '#FFB46B'
+    assert s.get('device', 'power_on') == 'restore'  # from 1.4's default_state
     assert s.get('schedule', 'events') == V1_CONFIG['device']['schedule']
     assert (s.get('schedule', 'latitude'), s.get('schedule', 'longitude')) == (51.5, -0.1)
     assert s.get('device', 'led_layout') == 'vertical' and s.get('mqtt', 'group_brightness') is False
@@ -117,7 +118,7 @@ def test_a_1_4_config_is_read_and_kept_in_its_layout(tmp_path):
 
 def test_the_defaults_are_1_4s(tmp_path):
     s = Settings(str(tmp_path / 'config.json'), schema(), codec=product.Codec)
-    assert s.get('device', 'default_state') is False and s.get('device', 'device_led_count') == 10
+    assert s.get('device', 'power_on') == 'restore' and s.get('device', 'device_led_count') == 10
     assert s.get('device', 'cheerlights_update_interval') == 60
 
 

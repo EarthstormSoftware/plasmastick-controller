@@ -11,7 +11,7 @@
         "led_layout": "horizontal",
         "default_mode": "Colour",
         "mode_parameters": {"Colour": "#ffb46b"},
-        "default_state": false,
+        "power_on": "restore",
         "utc_offset_min": 0,
         "dst": "eu"
     },
