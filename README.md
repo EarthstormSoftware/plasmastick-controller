@@ -176,11 +176,8 @@ limit: the new files and the old ones are both there until the update is applied
 Stick (640 KB) takes an update of about 30 changed files; one that replaces everything
 (`wifi_update.py --all`) is refused before anything is written, so it needs USB.
 
-**From 1.4.2 to 2.0** a device can't go in one step: 1.4.2 reads each file whole and has no room for 2.0 beside
-1.4. The `bridge-1.4.3` branch has 1.4.5 for the way, and its `wifi_update.py --only/--remove` sends it:
-`ota.mpy`, `httpserver.mpy` and `version.mpy` (1.4.5), then the page gzipped, then 2.0's new files a few at a time
-(1.4 doesn't use them), and last the normal update, which switches to 2.0 and removes 1.4's modules. App Base's
-`pico-update` skill has the steps in full.
+**From 1.4.2 or earlier to 2.0** a device can't go over Wi-Fi: 1.4.2 reads each file whole and has no room for 2.0
+beside 1.4, so it goes to 2.0 over USB, with `deploy.ps1`.
 
 ## Tests
 
