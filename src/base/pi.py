@@ -23,8 +23,17 @@ import time
 from pathlib import Path
 
 from base.compat import write_atomically
+from base.log import Log
+from base.settings import Setting, is_int
 
+TAG = 'PI'
+# While an app draws on the screen, this file is there (Juggle OS's app: the console's logo and login screen are off)
+DISPLAY_MARK = Path('/run/juggle/display')
 NAME_EDITABLE = False
+# A Pi's screen goes dark after so many minutes without input (0: never), and how bright it is when it's on. Every Pi
+# sleeps its screen after 5 minutes (it only does where something can wake it); a product that needs the screen on all
+# the time gives the setting again in its own SETTINGS, with a default of 0.
+SETTINGS = {'screen': {'timeout_minutes': Setting(5, is_int(0, 240)), 'brightness': Setting(100, is_int(5, 100))}}
 STATE = os.environ.get('JUGGLE_STATE', str(Path.cwd() / 'state'))
 # 80 on the Pi; PORT for trying it on a PC where 80 is taken
 PORT = int(os.environ.get('PORT', 80))
@@ -267,6 +276,240 @@ def set_display_rotation(rotation):
     if rotation not in ROTATIONS:
         raise RequestError('The rotation is 0, 90, 180 or 270.')
     _request('display-rotation', str(rotation))
+
+
+def os_screen():
+    """Whether the OS puts an HDMI screen to sleep and wakes it for the app (screen-sleep, screen-wake)."""
+    return _since((1, 2))
+
+
+class Backlight:
+    """A display's backlight (the official Touch Display, on DSI), which Juggle OS lets an app with "display" change:
+    on, off, and how bright."""
+    FOLDER = Path('/sys/class/backlight')
+    POWER_ON, POWER_OFF = 0, 4  # bl_power: FB_BLANK_UNBLANK, FB_BLANK_POWERDOWN
+    GAMMA = 2.2
+    LEAST = 5  # the least brightness that can be set, in percent
+    DIMMEST = 0.15  # how bright the least looks (on the curve): any dimmer and the Touch Display looks off
+
+    def __init__(self, folder):
+        self.folder = Path(folder)
+        self.most = int((self.folder / 'max_brightness').read_text())
+
+    @classmethod
+    def find(cls, folder=None):
+        try:
+            return next((cls(f) for f in sorted(Path(folder or cls.FOLDER).iterdir())), None)
+        except (OSError, ValueError):
+            return None
+
+    def _write(self, name, value):
+        try:
+            (self.folder / name).write_text(str(value))
+        except OSError as e:
+            Log.warn(TAG, "Couldn't set the backlight's {}: {}".format(name, e))
+
+    def on(self):
+        self._write('bl_power', self.POWER_ON)
+
+    def off(self):
+        self._write('bl_power', self.POWER_OFF)
+
+    def set_brightness(self, percent):
+        """percent as it looks: the eye sees the backlight's steps as much larger when it's dim, so the steps follow
+        a curve (GAMMA) and half looks about half as bright. The least (LEAST) looks DIMMEST, the most full."""
+        looks = self.DIMMEST + (1 - self.DIMMEST) * (percent - self.LEAST) / (100 - self.LEAST)
+        self._write('brightness', max(1, round(self.most * looks ** self.GAMMA)))
+
+
+class HdmiScreen:
+    """An HDMI display: no backlight, so the OS turns its signal off and on (it needs the console, which an app
+    drawing on the screen has put in graphics mode: the OS takes it out of that, and puts it back when it wakes)."""
+
+    def on(self):
+        self._ask('screen-wake')
+
+    def off(self):
+        self._ask('screen-sleep')
+
+    def set_brightness(self, percent):
+        pass  # no backlight
+
+    @staticmethod
+    def _ask(request):
+        try:
+            _request(request)
+        except (RequestError, OSError, subprocess.SubprocessError) as e:
+            Log.warn(TAG, "Couldn't ask the OS for {}: {}".format(request, e))
+
+
+class Screen:
+    """The screen going dark when nothing has touched it for a while, and waking. The same for every display and every
+    app: display is what turns it off and on (a Backlight, an HdmiScreen, or anything with on(), off() and
+    set_brightness(percent)), or None where there's nothing to turn off.
+
+    The app calls input() for each touch, key or click, and tick() about once a second; redraw() is called after the
+    screen wakes, for a display that needs the picture drawn again (HDMI). The input that wakes the screen does
+    nothing else, which input() says by returning False."""
+
+    def __init__(self, display=None, timeout=0, clock=time.monotonic, redraw=None):
+        self.display = display
+        self.timeout = timeout  # seconds without input before it goes dark (0: never)
+        self.clock = clock
+        self.redraw = redraw
+        self.touched_at = clock()
+        self.awake = True
+        self.waking = False  # the input that woke it, until it lifts
+        self.can_wake = True  # false while nothing could wake it: then it stays on
+        self._brightness = None
+        if display:
+            display.on()  # it may have been left off when the app last stopped
+
+    @classmethod
+    def open(cls, settings=None, **options):
+        """The Pi's screen: its backlight, or an HDMI display the OS can turn off, or neither (it only reports being
+        asleep). settings, if given, sets its timeout and brightness."""
+        screen = cls(find_display(), **options)
+        if settings is not None:
+            screen.apply(settings)
+        return screen
+
+    def apply(self, settings):
+        """The timeout and brightness as set (the 'screen' settings)."""
+        self.timeout = settings.get('screen', 'timeout_minutes') * 60
+        brightness = settings.get('screen', 'brightness')
+        if self.display and brightness != self._brightness:
+            self._brightness = brightness
+            self.display.set_brightness(brightness)
+
+    def input(self, lifted=False):
+        """A touch, key or click (lifted: it's a release, or a key press, which is over at once). True if the app should
+        use it, False if it only woke the screen, or is that same touch still down."""
+        self.touched_at = self.clock()
+        if self.awake and not self.waking:
+            return True
+        if not self.awake:
+            self.wake()
+            self.waking = True
+        if lifted:
+            self.waking = False
+        return False
+
+    def sleep(self):
+        self.awake = False
+        if self.display:
+            self.display.off()
+
+    def wake(self):
+        self.awake = True
+        if self.display:
+            self.display.on()
+        if self.redraw:
+            self.redraw()
+
+    def tick(self):
+        """Goes dark if the timeout has passed. True when it does, so the app can drop what it has open."""
+        if self.awake and self.timeout and self.can_wake and self.clock() - self.touched_at >= self.timeout:
+            self.sleep()
+            return True
+        return False
+
+
+class Inputs:
+    """The Pi's input devices (keyboards, mice, touch screens), for an app that doesn't draw on the screen: any of them
+    wakes it. Devices come and go (a USB keyboard), so scan() looks again. add_reader(fd, callback) and
+    remove_reader(fd) are the event loop's; used(fd) is called for each device that has something to read."""
+    FOLDER = Path('/dev/input')
+    NAMES = Path('/sys/class/input')
+    # Not input: the HDMI port's jack and CEC events
+    IGNORE = ('vc4-hdmi',)
+
+    def __init__(self, add_reader, remove_reader, used):
+        self.add_reader, self.remove_reader, self.used = add_reader, remove_reader, used
+        self.fds = {}  # event name -> fd
+
+    def __len__(self):
+        return len(self.fds)
+
+    def _wanted(self, event):
+        try:
+            name = (self.NAMES / event.name / 'device' / 'name').read_text().strip()
+        except OSError:
+            return True
+        return not name.startswith(self.IGNORE)
+
+    def scan(self):
+        try:
+            events = sorted(self.FOLDER.glob('event*'))
+        except OSError:
+            events = []
+        for event in events:
+            if event.name not in self.fds and self._wanted(event):
+                try:
+                    fd = os.open(str(event), os.O_RDONLY | getattr(os, 'O_NONBLOCK', 0))
+                except OSError:
+                    continue
+                self.fds[event.name] = fd
+                self.add_reader(fd, lambda fd=fd: self.activity(fd))
+        here = {event.name for event in events}
+        for name in [name for name in self.fds if name not in here]:
+            self.close(name)
+
+    def close(self, name):
+        fd = self.fds.pop(name)
+        self.remove_reader(fd)
+        os.close(fd)
+
+    def activity(self, fd):
+        """Something to read on fd: it's read (and thrown away), and used() told. A device that has gone is closed."""
+        try:
+            data = os.read(fd, 4096)
+        except BlockingIOError:
+            return
+        except OSError:
+            data = b''
+        if data:
+            self.used()
+        else:
+            for name, other in list(self.fds.items()):
+                if other == fd:
+                    self.close(name)
+
+
+async def screen(settings):
+    """The Pi's screen going dark and waking for an app that doesn't draw on it (one that does has the touches, and
+    runs Screen itself): any input device wakes it. It stays on where nothing could wake it, or there's no display
+    to turn off."""
+    if DISPLAY_MARK.exists():
+        return
+    power = Screen.open(settings)
+    if power.display is None:
+        return
+    loop = asyncio.get_running_loop()
+    inputs = Inputs(loop.add_reader, loop.remove_reader, lambda: power.input(lifted=True))
+    while True:
+        inputs.scan()
+        power.can_wake = len(inputs) > 0
+        power.apply(settings)
+        power.tick()
+        await asyncio.sleep(1)
+
+
+def find_display():
+    """What turns the Pi's screen off and on: its backlight, or an HDMI display the OS can turn off, or None."""
+    display = Backlight.find()
+    if display is None and os_screen():
+        try:
+            if display_connected_hdmi():
+                display = HdmiScreen()
+        except RequestError:
+            pass
+    return display
+
+
+def display_connected_hdmi():
+    """Whether the Pi has an HDMI display (the OS says: its connector has a monitor's EDID)."""
+    return bool(clock_settings().get('display', {}).get('hdmi'))
 
 
 def _need_setup():
