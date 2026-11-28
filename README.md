@@ -33,6 +33,10 @@ PlasmaStick's own: the strip, its animations, CheerLights, the button, its setti
 - Fades: turning on and off, and changing the brightness or (in Colour mode) the colour, fade over
   `device.transition_ms` (500 ms by default; 0 for instant; Device tab). Animations fade too. Home Assistant's
   `transition` sets the time for that one command. Switching mode is instant.
+- Strips can be RGB, RGBW or RGB + warm white (Device tab, `device.device_led_type`: `RGB`, `RGBW`, `RGBWW`). On
+  `RGBWW`, every colour and animation gets as much of its light as it can from the white LED, and red, green and blue
+  give the rest; `device.device_led_white` is the colour the white LED looks (`#ffb46b`, about 3000 K, by default).
+  `RGBW` leaves the white LED off.
 - The animations follow the LED layout (Device tab, `device.led_layout`): `bottle` (LEDs jumbled, the default),
   `horizontal` or `vertical` strip. `device.led_reverse` flips a strip: a vertical strip's first LED (nearest the
   controller) is then the top, and a horizontal strip's patterns travel the other way.
@@ -145,11 +149,11 @@ They're kept under `%APPDATA%\PlasmaStick`, encrypted with Windows DPAPI for you
 each board:
 
 ```powershell
-py scripts\new_device.py setup --port COM6 --name Kitchen --leds 60 --rgbw --group Downstairs
+py scripts\new_device.py setup --port COM6 --name Kitchen --leds 60 --led-type RGBW --group Downstairs
 py scripts\new_device.py check --name Kitchen --host 192.168.1.50   # after the broker has reloaded
 ```
 
-Options on the command line (`--leds`, `--rgbw`/`--no-rgbw`, `--layout`, `--colour`, `--group`) override the
+Options on the command line (`--leds`, `--led-type`, `--layout`, `--colour`, `--group`) override the
 template for that board. Both passwords are written to the board encrypted with its own key and are never printed.
 With a password-file broker, restart Mosquitto after `setup` so it loads the new user; `check` then waits for the
 board to log in and runs the smoke test through the template's `test_mqtt_user`.

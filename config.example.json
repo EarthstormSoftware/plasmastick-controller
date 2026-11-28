@@ -2,7 +2,7 @@
     "device": {
         "device_name": "",
         "device_led_count": 49,
-        "device_led_rgbw": false,
+        "device_led_type": "RGB",
         "default_mode": "Colour",
         "mode_parameters": {"Colour": "#FFB46B"},
         "power_on": "restore",

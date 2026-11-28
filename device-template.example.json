@@ -7,7 +7,7 @@
     "test_mqtt_user": "tester",
     "device": {
         "device_led_count": 60,
-        "device_led_rgbw": false,
+        "device_led_type": "RGB",
         "led_layout": "horizontal",
         "default_mode": "Colour",
         "mode_parameters": {"Colour": "#ffb46b"},

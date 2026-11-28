@@ -3,7 +3,7 @@ and its settings, in one go.
 
   py scripts\\new_device.py save-wifi --from-port COM5   # once: copy the Wi-Fi details from a working board
   py scripts\\new_device.py save-wifi --prompt           # ...or type them
-  py scripts\\new_device.py setup --port COM6 --name Kitchen [--leds 60 --rgbw --group Downstairs ...]
+  py scripts\\new_device.py setup --port COM6 --name Kitchen [--leds 60 --led-type RGBW --group Downstairs ...]
   py scripts\\new_device.py check --name Kitchen --host 192.168.1.50   # after the broker reload
 
 The board must already have Pimoroni's Plasma Stick 2040 W MicroPython (flash it
@@ -241,7 +241,7 @@ def cmd_setup(args):
             template['wifi_ssid'], wifi['ssid']))
     config = build_config(template, args.name, [
         ('device', 'device_led_count', args.leds),
-        ('device', 'device_led_rgbw', args.rgbw),
+        ('device', 'device_led_type', args.led_type),
         ('device', 'led_layout', args.layout),
         ('device', 'mode_parameters', {'Colour': args.colour} if args.colour else None),
         ('mqtt', 'group', args.group),
@@ -307,7 +307,7 @@ def main():
     p.add_argument('--name', required=True, help='Device name: also its hostname and MQTT user')
     p.add_argument('--template', default=TEMPLATE)
     p.add_argument('--leds', type=int, help='LED count')
-    p.add_argument('--rgbw', action=argparse.BooleanOptionalAction, help='RGBW LEDs (--no-rgbw: RGB)')
+    p.add_argument('--led-type', choices=('RGB', 'RGBW', 'RGBWW'), help='RGBWW: RGB and a warm white')
     p.add_argument('--layout', choices=('bottle', 'horizontal', 'vertical'))
     p.add_argument('--colour', help='Default colour, #RRGGBB')
     p.add_argument('--group', help='MQTT group to join')

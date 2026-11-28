@@ -16,6 +16,8 @@ form:has(#mqtt_enabled:not(:checked)) .mqtt-more{display:none}
 form:has(#mqtt_enabled:checked) .mqtt-off{display:none}
 /* Reversing only means something on a strip */
 form:has(#led_layout option[value=bottle]:checked) .strip-only{display:none}
+/* The white LED colour only for an RGB + warm white strip */
+form:not(:has(#device_led_type option[value=RGBWW]:checked)) .white-only{display:none}
 </style>
 </head>
 <body>
@@ -95,12 +97,21 @@ form:has(#led_layout option[value=bottle]:checked) .strip-only{display:none}
         <div class="field"><label for="device_led_count">LED Count</label>
           <input type="number" required name="device.device_led_count" id="device_led_count" min="1" max="300">
         </div>
-        <div class="field"><label for="device_led_rgbw">LED Type</label>
-          <select name="device.device_led_rgbw" id="device_led_rgbw">
-            <option value="false">RGB</option>
-            <option value="true">RGBW</option>
+        <div class="field"><label for="device_led_type">LED Type</label>
+          <select name="device.device_led_type" id="device_led_type">
+            <option value="RGB">RGB</option>
+            <option value="RGBW">RGBW (white unused)</option>
+            <option value="RGBWW">RGB + warm white</option>
           </select>
         </div>
+      </div>
+      <div class="white-only">
+        <div class="frow">
+          <div class="field"><label for="device_led_white">White LED Colour</label>
+            <input type="color" name="device.device_led_white" id="device_led_white" aria-describedby="white_help">
+          </div>
+        </div>
+        <p class="note" id="white_help">The colour your warm white LEDs look, so mixed colours come out right. The device restarts to use it.</p>
       </div>
       <div class="frow">
         <div class="field"><label for="led_layout">Layout</label>

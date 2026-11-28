@@ -19,11 +19,19 @@ MODEL = 'Plasma Stick 2040 W'
 # The dimmest the strip shows: the plasma driver gamma-corrects, so a channel below 22 of 255 is 0
 MIN_LEVEL = 22 / 255
 
+LED_TYPES = ('RGB', 'RGBW', 'RGBWW')
+# The colour of the usual warm white LED (about 3000 K), as red, green and blue would show it
+WARM_WHITE = '#ffb46b'
 LED_LAYOUTS = ('bottle', 'horizontal', 'vertical')
 CHRISTMAS_STYLES = ('Twinkle', 'Fade')
 CHEERLIGHTS_URL = 'http://api.thingspeak.com/channels/1417/field/2/last.json'
 # The modes after Colour, in 1.4's order (Home Assistant's effect list)
 MODE_ORDER = ('CheerLights', 'Rainbows', 'Fire', 'Ocean', 'Christmas')
+
+
+def _colour_error(value):
+    from base.light import is_valid_colour
+    return None if is_valid_colour(value) else 'must be a colour, as #rrggbb'
 
 
 def _url_error(value):
@@ -35,9 +43,11 @@ def _url_error(value):
 
 SETTINGS = {
     'device': {
-        # The strip: how many LEDs, and whether they're RGBW
+        # The strip: how many LEDs, and their type. RGBW leaves the white LED off; RGBWW (a warm white) uses it, as
+        # the colour device_led_white, which is matched by eye to the strip
         'device_led_count': Setting(10, is_int(1, 300), restart=True),
-        'device_led_rgbw': Setting(False, is_bool, restart=True),
+        'device_led_type': Setting('RGB', is_one_of(*LED_TYPES), restart=True),
+        'device_led_white': Setting(WARM_WHITE, _colour_error, restart=True),
         # 1.4's defaults, where they differ from the base's
         'default_mode': Setting('Colour', is_one_of('Colour', *MODE_ORDER)),
         # How the LEDs are laid out, for the animations; led_reverse flips a strip (vertical: the first LED at the top)
@@ -51,7 +61,7 @@ SETTINGS = {
     },
 }
 # The strip, not a preference: a reset keeps it
-RESET_KEEPS = (('device', 'device_led_count'), ('device', 'device_led_rgbw'))
+RESET_KEEPS = (('device', 'device_led_count'), ('device', 'device_led_type'), ('device', 'device_led_white'))
 
 
 class Codec:
@@ -68,6 +78,10 @@ class Codec:
         parameters = device.pop('mode_parameters', None)
         if isinstance(parameters, dict) and parameters.get('Colour') and 'default_colour' not in device:
             device['default_colour'] = parameters['Colour']
+        # Firmware before the LED type said only whether the strip was RGBW
+        rgbw = device.pop('device_led_rgbw', None)
+        if rgbw is not None and 'device_led_type' not in device:
+            device['device_led_type'] = 'RGBW' if rgbw else 'RGB'
         stored['device'] = device
         return stored
 
@@ -79,6 +93,7 @@ class Codec:
         device['schedule'] = schedule['events']
         device['latitude'], device['longitude'] = schedule['latitude'], schedule['longitude']
         device['mode_parameters'] = {'Colour': device['default_colour']}
+        device['device_led_rgbw'] = device['device_led_type'] != 'RGB'  # for an update rolled back
         stored['device'] = device
         return stored
 
@@ -163,9 +178,11 @@ def info(device):
 
 
 def output(device):
+    from base.light import rgb
     from strip import Strip
     s = device.settings
-    return Strip(s.get('device', 'device_led_count'), s.get('device', 'device_led_rgbw'))
+    return Strip(s.get('device', 'device_led_count'), s.get('device', 'device_led_type'),
+                 rgb(s.get('device', 'device_led_white')))
 
 
 def setup_held():

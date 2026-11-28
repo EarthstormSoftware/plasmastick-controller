@@ -135,8 +135,8 @@ class _Strip:
     def clear(self):
         self.pixels = [None] * len(self.pixels)
 
-    def set_rgb(self, i, r, g, b):
-        self.pixels[i] = (r, g, b)
+    def set_rgb(self, i, r, g, b, w=0):
+        self.pixels[i] = (r, g, b, w) if w else (r, g, b)
 
     def set_hsv(self, i, h, s, v):
         self.pixels[i] = ('hsv', h, s, v)

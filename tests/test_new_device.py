@@ -20,10 +20,10 @@ def test_device_names(name, ok):
 def test_the_example_template_builds_a_config_with_overrides():
     template = new_device.read_template(EXAMPLE)
     config = new_device.build_config(template, 'Kitchen', [
-        ('device', 'device_led_count', 75), ('device', 'device_led_rgbw', None), ('mqtt', 'group', 'Downstairs')])
+        ('device', 'device_led_count', 75), ('device', 'device_led_type', None), ('mqtt', 'group', 'Downstairs')])
     assert config['device']['device_name'] == 'Kitchen' and config['mqtt']['user'] == 'Kitchen'
     assert config['device']['device_led_count'] == 75  # overridden
-    assert config['device']['device_led_rgbw'] is False  # None leaves the template's value
+    assert config['device']['device_led_type'] == 'RGB'  # None leaves the template's value
     assert config['mqtt']['group'] == 'Downstairs' and config['mqtt']['enabled'] is True
     assert 'password' not in json.dumps(config)  # passwords are added on the board, encrypted
     assert template['device'] is not config['device']  # the template itself is left alone
