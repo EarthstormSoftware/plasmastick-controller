@@ -238,7 +238,7 @@ With MQTT enabled (MQTT tab, or `mqtt` in `config.json`), the device uses these 
 | `<base>/control` | to the device | Any of the state's fields: `{"state": true}`, `{"mode": "Colour", "parameters": {"colour": "#ffc0cb"}}`, `{"brightness": 40}` (percent, 1-100), or several at once |
 | `<base>/state` | from the device, retained | `{"state": true, "mode": "Colour", "parameters": {"colour": "#ffc0cb"}, "brightness": 100}`, published on every change. The colour is what's showing, including the latest CheerLights colour; it's empty in the animated modes |
 | `<base>/status` | from the device, retained | `online` while connected. The broker sets `offline` (the MQTT will) if the device drops off |
-| `<base>/info` | from the device, retained | `{"version": "3.1.1", "uptime_s": 3600, "rssi": -58, "ip": "192.168.1.20", "mem_free": 45000}`: the device's health, as in `/api/info`, on connecting and every minute |
+| `<base>/info` | from the device, retained | `{"version": "3.2.0", "uptime_s": 3600, "rssi": -58, "ip": "192.168.1.20", "mem_free": 45000}`: the device's health, as in `/api/info`, on connecting and every minute |
 | `<base>/alert` | to the device | Starts an alert (if alerts are switched on): empty, or any of `{"colour", "seconds", "on_ms", "off_ms", "brightness"}` for other than the alert settings; `{"active": false}` ends one. A retained one is ignored |
 | `<base>/alert/set` | to the device | `{"enabled": true}` or `false`: switches alerts on or off |
 | `<base>/alert/state` | from the device, retained | `{"enabled": true, "active": false}` |
