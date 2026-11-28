@@ -19,7 +19,7 @@ MODEL = 'Plasma Stick 2040 W'
 # The dimmest the strip shows: the plasma driver gamma-corrects, so a channel below 22 of 255 is 0
 MIN_LEVEL = 22 / 255
 
-LED_TYPES = ('RGB', 'RGBW', 'RGBWW')
+LED_TYPES = ('RGB', 'RGBW')
 # The colour of the usual warm white LED (about 3000 K), as red, green and blue would show it
 WARM_WHITE = '#ffb46b'
 LED_LAYOUTS = ('bottle', 'horizontal', 'vertical')
@@ -43,8 +43,8 @@ def _url_error(value):
 
 SETTINGS = {
     'device': {
-        # The strip: how many LEDs, and their type. RGBW leaves the white LED off; RGBWW (a warm white) uses it, as
-        # the colour device_led_white, which is matched by eye to the strip
+        # The strip: how many LEDs, and their type. RGBW has a white LED too, warm or not: device_led_white is the
+        # colour it looks, matched by eye to the strip
         'device_led_count': Setting(10, is_int(1, 300), restart=True),
         'device_led_type': Setting('RGB', is_one_of(*LED_TYPES), restart=True),
         'device_led_white': Setting(WARM_WHITE, _colour_error, restart=True),
@@ -82,6 +82,9 @@ class Codec:
         rgbw = device.pop('device_led_rgbw', None)
         if rgbw is not None and 'device_led_type' not in device:
             device['device_led_type'] = 'RGBW' if rgbw else 'RGB'
+        # 3.2.0 had a second four-channel type, the only one that used the white LED
+        if device.get('device_led_type') == 'RGBWW':
+            device['device_led_type'] = 'RGBW'
         stored['device'] = device
         return stored
 

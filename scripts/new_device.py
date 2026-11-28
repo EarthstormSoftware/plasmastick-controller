@@ -307,7 +307,7 @@ def main():
     p.add_argument('--name', required=True, help='Device name: also its hostname and MQTT user')
     p.add_argument('--template', default=TEMPLATE)
     p.add_argument('--leds', type=int, help='LED count')
-    p.add_argument('--led-type', choices=('RGB', 'RGBW', 'RGBWW'), help='RGBWW: RGB and a warm white')
+    p.add_argument('--led-type', choices=('RGB', 'RGBW'), help='RGBW: with a white LED')
     p.add_argument('--layout', choices=('bottle', 'horizontal', 'vertical'))
     p.add_argument('--colour', help='Default colour, #RRGGBB')
     p.add_argument('--group', help='MQTT group to join')

@@ -33,10 +33,10 @@ PlasmaStick's own: the strip, its animations, CheerLights, the button, its setti
 - Fades: turning on and off, and changing the brightness or (in Colour mode) the colour, fade over
   `device.transition_ms` (500 ms by default; 0 for instant; Device tab). Animations fade too. Home Assistant's
   `transition` sets the time for that one command. Switching mode is instant.
-- Strips can be RGB, RGBW or RGB + warm white (Device tab, `device.device_led_type`: `RGB`, `RGBW`, `RGBWW`). On
-  `RGBWW`, every colour and animation gets as much of its light as it can from the white LED, and red, green and blue
-  give the rest; `device.device_led_white` is the colour the white LED looks (`#ffb46b`, about 3000 K, by default).
-  `RGBW` leaves the white LED off.
+- Strips can be RGB or RGBW (Device tab, `device.device_led_type`). On RGBW, every colour and animation gets as much
+  of its light as it can from the white LED, and red, green and blue give the rest. `device.device_led_white` is the
+  colour the white LED looks: `#ffb46b` (warm, about 3000 K) by default, about `#ffdbba` for 4500 K and `#fff6ed` for
+  6000 K.
 - The animations follow the LED layout (Device tab, `device.led_layout`): `bottle` (LEDs jumbled, the default),
   `horizontal` or `vertical` strip. `device.led_reverse` flips a strip: a vertical strip's first LED (nearest the
   controller) is then the top, and a horizontal strip's patterns travel the other way.

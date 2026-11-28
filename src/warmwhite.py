@@ -1,4 +1,4 @@
-"""An RGB + warm white strip, taking the red, green and blue everything else draws with: as much of each colour's light
+"""An RGBW strip (its white often a warm one), taking the red, green and blue everything else draws with: as much of each colour's light
 as the white LED can give goes to it, and red, green and blue give only the rest.
 
 The driver gamma-corrects all four channels alike (GAMMA), so the share of white is worked out from the values as they

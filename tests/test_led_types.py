@@ -1,4 +1,4 @@
-"""The LED types: what's sent to an RGB + warm white strip, and the setting, read from older firmware's too."""
+"""The LED types: what's sent to an RGBW strip, and the setting, read from older firmware's too."""
 import json
 
 import pytest
@@ -60,10 +60,9 @@ def test_every_value_stays_in_range_for_any_white():
                 sent(colour, white)
 
 
-def test_only_an_rgbww_strip_uses_its_white_led():
+def test_only_an_rgbw_strip_uses_a_white_led():
     assert not isinstance(strip.Strip(2, 'RGB').strip, WarmWhite)
-    assert not isinstance(strip.Strip(2, 'RGBW').strip, WarmWhite)
-    s = strip.Strip(2, 'RGBWW', WHITE)
+    s = strip.Strip(2, 'RGBW', WHITE)
     s.paint(WHITE, 1.0)
     assert all(p[3] == 255 for p in s.strip.strip.pixels)
 
@@ -79,7 +78,7 @@ def test_the_animations_draw_on_a_warm_white_strip(name):
 
 @pytest.mark.parametrize('stored, expected', [
     ({}, 'RGB'), ({'device_led_rgbw': False}, 'RGB'), ({'device_led_rgbw': True}, 'RGBW'),
-    ({'device_led_rgbw': True, 'device_led_type': 'RGBWW'}, 'RGBWW'),
+    ({'device_led_rgbw': True, 'device_led_type': 'RGBWW'}, 'RGBW'),
 ])
 def test_the_type_is_read_from_older_firmwares_setting_too(tmp_path, stored, expected):
     path = tmp_path / 'config.json'
@@ -87,7 +86,7 @@ def test_the_type_is_read_from_older_firmwares_setting_too(tmp_path, stored, exp
     assert Settings(str(path), schema(), codec=product.Codec).get('device', 'device_led_type') == expected
 
 
-@pytest.mark.parametrize('led_type, rgbw', [('RGB', False), ('RGBW', True), ('RGBWW', True)])
+@pytest.mark.parametrize('led_type, rgbw', [('RGB', False), ('RGBW', True)])
 def test_a_saved_config_still_says_whether_the_strip_is_rgbw(tmp_path, led_type, rgbw):
     path = tmp_path / 'config.json'
     s = Settings(str(path), schema(), codec=product.Codec)
